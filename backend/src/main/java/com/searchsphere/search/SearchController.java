@@ -1,6 +1,5 @@
 package com.searchsphere.search;
 
-import com.searchsphere.product.ProductPageResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -16,7 +15,7 @@ public class SearchController {
     }
 
     @GetMapping("/api/search")
-    public ProductPageResponse search(@Valid @ModelAttribute SearchQuery query) {
+    public SearchResponse search(@Valid @ModelAttribute SearchQuery query) {
         return service.search(query);
     }
 }

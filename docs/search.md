@@ -12,6 +12,7 @@ Defined in `infrastructure/solr/products/conf/schema.xml`.
 |---|---|---|
 | `name`, `description` | Text, split into words | Searching |
 | `brandText`, `categoryText`, `tagsText` | Text copies of the exact fields | Searching |
+| `spelling` | Unstemmed copy of all the text above | Correcting typos |
 | `brand`, `category`, `tags` | Exact strings | Filtering |
 | `price`, `rating`, `inStock`, `createdAt`, `updatedAt` | Numbers, boolean, dates | Filtering and sorting |
 
@@ -28,6 +29,9 @@ a product again replaces it.
   a short field counts more than one in a long field.
 - Punctuation and Solr operators in the search text are ignored. Text with no words
   or numbers finds nothing; blank text returns a 400 error.
+- If nothing matches, Solr looks for a similar spelling that does have results, with the
+  same filters applied. The response then includes `correctedQuery`, and the website says
+  what it searched for. A search that finds anything is never corrected.
 - Filters narrow the results without changing the ranking.
 - If Solr is down, search returns a 503 error and browsing keeps working.
 
@@ -64,6 +68,8 @@ for indexing and queries.
 
 ## Known limitations
 
-- No typo tolerance, synonyms or autocomplete.
+- Typo correction needs the first letter to be right, a word of at least 4 letters, and at
+  most 2 mistakes per word.
+- No synonyms or autocomplete.
 - Requiring every word means one unmatched word gives no results.
 - Product changes appear in search only after a reindex.

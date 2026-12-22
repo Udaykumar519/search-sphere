@@ -4,7 +4,7 @@ A product discovery platform built in stages: Spring Boot first, then Solr,
 Kafka, Elasticsearch and semantic search. See [projectplan.md](projectplan.md)
 for the roadmap.
 
-**Current stage:** Phase 2, a product website and API with Apache Solr search.
+**Current stage:** Phase 3, improving search relevance and usability with Apache Solr.
 
 ## Run in Docker
 
@@ -22,7 +22,8 @@ curl "http://localhost:8080/api/products?category=Footwear&sort=price_asc&size=5
 ```
 
 Then copy the products into the Solr search index. This is safe to repeat, and
-is currently also needed after adding or editing products:
+is currently also needed after adding or editing products, or changing the Solr
+schema (after `docker compose restart solr`):
 
 ```bash
 curl -X POST http://localhost:8080/api/admin/reindex

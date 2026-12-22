@@ -26,6 +26,14 @@
   <copyField source="category" dest="categoryText"/>
   <copyField source="tags" dest="tagsText"/>
 
+  <!-- Words exactly as spelled (not stemmed), so spelling corrections are real words. -->
+  <field name="spelling" type="text_plain" indexed="true" stored="false" multiValued="true"/>
+  <copyField source="name" dest="spelling"/>
+  <copyField source="description" dest="spelling"/>
+  <copyField source="brand" dest="spelling"/>
+  <copyField source="category" dest="spelling"/>
+  <copyField source="tags" dest="spelling"/>
+
   <!-- Used internally by Solr to track document versions. -->
   <field name="_version_" type="plong" indexed="false" stored="false"/>
 
@@ -43,6 +51,13 @@
       <filter name="englishPossessive"/>
       <!-- Reduces words to a stem: "shoes" and "shoe" both become "shoe". -->
       <filter name="porterStem"/>
+    </analyzer>
+  </fieldType>
+  <fieldType name="text_plain" class="solr.TextField" positionIncrementGap="100">
+    <analyzer>
+      <tokenizer name="standard"/>
+      <filter name="lowercase"/>
+      <filter name="englishPossessive"/>
     </analyzer>
   </fieldType>
 </schema>

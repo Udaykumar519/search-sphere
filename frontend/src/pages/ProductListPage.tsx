@@ -115,7 +115,12 @@ export function ProductListPage() {
       {!data && !error && <p role="status">Loading products…</p>}
       {data && (
         <>
-          <p role="status">{data.totalItems.toLocaleString('en-US')} products found</p>
+          <div role="status">
+            {data.correctedQuery && (
+              <p>No results for “{filters.q}”. Showing results for <strong>{data.correctedQuery}</strong>.</p>
+            )}
+            <p>{data.totalItems.toLocaleString('en-US')} products found</p>
+          </div>
           <ul className="grid">
             {data.items.map((product) => (
               <li key={product.id} className="card">

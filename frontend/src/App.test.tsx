@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 // Answers like the API does; individual tests override the save response.
 let saveResponse: () => Response
-const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+const respond = async (url: string, init?: RequestInit) => {
   if (init?.method === 'POST' || init?.method === 'PUT') return saveResponse()
   if (url === '/api/products/filters') return json({ categories: ['Footwear', 'Home'], brands: ['Northpeak'] })
   if (url === '/api/products/7') return json(product)
@@ -22,13 +22,15 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     return json({ items: [product], page: 0, size: 24, totalItems: 30, totalPages: 2 })
   }
   return json({ detail: 'Product 999 was not found' }, 404)
-})
+}
+const fetchMock = vi.fn(respond)
 
 const requested = () => fetchMock.mock.calls.map(([url]) => url)
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 
 beforeEach(() => {
   saveResponse = () => json(product)
+  fetchMock.mockImplementation(respond)
   vi.stubGlobal('fetch', fetchMock)
   vi.stubGlobal('scrollTo', vi.fn())
 })
@@ -73,6 +75,16 @@ test('sort options follow the mode, and a sort the search does not support is dr
   expect(bestMatch.selected).toBe(true)
   expect(screen.queryByRole('option', { name: 'Name' })).toBeNull()
   expect(requested()).toContain('/api/search?q=shoes&page=0&size=24')
+})
+
+test('says when a misspelled search was corrected', async () => {
+  fetchMock.mockImplementation(async (url: string) => url.startsWith('/api/search?')
+    ? json({ items: [product], page: 0, size: 24, totalItems: 1, totalPages: 1, correctedQuery: 'shoes' })
+    : json({ categories: [], brands: [] }))
+  open('/?q=sheos')
+
+  const correction = await screen.findByText(/No results for/)
+  expect(correction.textContent).toBe('No results for “sheos”. Showing results for shoes.')
 })
 
 test('shows the API message for an unknown product', async () => {

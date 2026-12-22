@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-import com.searchsphere.product.ProductPageResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -23,15 +22,26 @@ public class SearchService {
         this.solr = solr;
     }
 
-    public ProductPageResponse search(SearchQuery query) {
+    public SearchResponse search(SearchQuery query) {
         String words = toWords(query.q());
         if (words.isEmpty()) {
-            return new ProductPageResponse(List.of(), query.page(), query.size(), 0, 0);
+            return new SearchResponse(List.of(), query.page(), query.size(), 0, 0, null);
         }
         SolrClient.SearchResult result = solr.search(toSolrParams(query, words));
-        int totalPages = Math.ceilDiv((int) result.numFound(), query.size());
-        return new ProductPageResponse(result.docs().stream().map(ProductDocument::toResponse).toList(),
-                query.page(), query.size(), result.numFound(), totalPages);
+        String correction = result.correction();
+        // Only correct searches that found nothing, so a valid but unusual word is never replaced.
+        if (result.response().numFound() == 0 && correction != null) {
+            result = solr.search(toSolrParams(query, toWords(correction)));
+        } else {
+            correction = null;
+        }
+        return toResponse(query, result.response(), correction);
+    }
+
+    private static SearchResponse toResponse(SearchQuery query, SolrClient.Matches matches, String correction) {
+        int totalPages = Math.ceilDiv((int) matches.numFound(), query.size());
+        return new SearchResponse(matches.docs().stream().map(ProductDocument::toResponse).toList(),
+                query.page(), query.size(), matches.numFound(), totalPages, correction);
     }
 
     private static MultiValueMap<String, String> toSolrParams(SearchQuery query, String words) {
@@ -43,6 +53,8 @@ public class SearchService {
         params.add("start", String.valueOf(query.page() * query.size()));
         params.add("rows", String.valueOf(query.size()));
         params.add("sort", sortFor(query.sort()));
+        params.add("spellcheck", "true"); // configured in solrconfig.xml
+        params.add("json.nl", "map"); // return the correction as a simple JSON object
 
         // fq narrows the results without changing their scores, and Solr caches each filter.
         // The "term" parser takes the value literally, so user input cannot inject query syntax.

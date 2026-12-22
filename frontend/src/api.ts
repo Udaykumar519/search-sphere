@@ -32,6 +32,8 @@ export interface ProductPage {
   size: number
   totalItems: number
   totalPages: number
+  // Search only: the spelling used when the original text found nothing.
+  correctedQuery?: string | null
 }
 
 export interface ProductFilters {

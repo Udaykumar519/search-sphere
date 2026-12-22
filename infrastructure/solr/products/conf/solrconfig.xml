@@ -27,12 +27,35 @@
     <documentCache size="512" initialSize="512" autowarmCount="0"/>
   </query>
 
+  <!-- Suggests spellings from the words in the index. The first letter must already be right. -->
+  <searchComponent name="spellcheck" class="solr.SpellCheckComponent">
+    <str name="queryAnalyzerFieldType">text_plain</str>
+    <lst name="spellchecker">
+      <str name="name">default</str>
+      <str name="classname">solr.DirectSolrSpellChecker</str>
+      <str name="field">spelling</str>
+      <int name="maxEdits">2</int>
+      <int name="minPrefix">1</int>
+      <int name="minQueryLength">4</int>
+    </lst>
+  </searchComponent>
+
   <requestHandler name="/select" class="solr.SearchHandler">
     <lst name="defaults">
       <str name="echoParams">explicit</str>
       <int name="rows">10</int>
       <!-- Field searched when a query does not name one. -->
       <str name="df">name</str>
+      <!-- Used only when a request sends spellcheck=true. -->
+      <int name="spellcheck.count">10</int>
+      <int name="spellcheck.maxResultsForSuggest">0</int>
+      <!-- Test up to 10 corrected queries, and return the first one that finds something. -->
+      <bool name="spellcheck.collate">true</bool>
+      <int name="spellcheck.maxCollationTries">10</int>
+      <int name="spellcheck.maxCollations">1</int>
     </lst>
+    <arr name="last-components">
+      <str>spellcheck</str>
+    </arr>
   </requestHandler>
 </config>

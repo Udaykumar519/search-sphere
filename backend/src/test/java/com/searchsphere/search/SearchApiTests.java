@@ -71,6 +71,35 @@ class SearchApiTests {
                 .andExpect(jsonPath("$.totalItems").value(1));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "sheos, shoes, 3",                       // swapped letters
+            "runing, running, 2",                    // missing letter
+            "trail runnning shose, trail running shoes, 1", // several mistakes
+            "northpaek, northpeak, 1"})              // brand
+    void correctsTyposWhenNothingMatches(String typed, String corrected, int expectedCount) throws Exception {
+        search("q", typed)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correctedQuery").value(corrected))
+                .andExpect(jsonPath("$.totalItems").value(expectedCount));
+    }
+
+    @Test
+    void correctionKeepsFiltersAndPaging() throws Exception {
+        search("q", "sheos", "category", "Footwear", "sort", "price_asc", "size", "1", "page", "1")
+                .andExpect(jsonPath("$.correctedQuery").value("shoes"))
+                .andExpect(jsonPath("$.items[*].name", contains("Trail Running Shoes")))
+                .andExpect(jsonPath("$.totalItems").value(2));
+    }
+
+    @Test
+    void doesNotCorrectWhenTheWordsMatchOrOnlyFiltersExcludeEverything() throws Exception {
+        search("q", "shoe").andExpect(jsonPath("$.correctedQuery").isEmpty());
+        search("q", "shoes", "category", "Home")
+                .andExpect(jsonPath("$.correctedQuery").isEmpty())
+                .andExpect(jsonPath("$.totalItems").value(0));
+    }
+
     @Test
     void ranksNameMatchesAboveDescriptionMatches() throws Exception {
         search("q", "shoes")

@@ -43,7 +43,7 @@ public class SolrClient {
     public SearchResult search(MultiValueMap<String, String> params) {
         try {
             return http.post().uri("/select").contentType(MediaType.APPLICATION_FORM_URLENCODED).body(params)
-                    .retrieve().body(SelectResponse.class).response();
+                    .retrieve().body(SearchResult.class);
         } catch (RestClientException exception) {
             throw new SearchUnavailableException(exception);
         }
@@ -58,9 +58,19 @@ public class SolrClient {
         }
     }
 
-    public record SearchResult(long numFound, List<ProductDocument> docs) {
+    public record SearchResult(Matches response, Spellcheck spellcheck) {
+
+        // The corrected spelling of the whole query, or null if Solr has none.
+        public String correction() {
+            return spellcheck == null || spellcheck.collations() == null
+                    ? null : spellcheck.collations().get("collation");
+        }
     }
 
-    private record SelectResponse(SearchResult response) {
+    public record Matches(long numFound, List<ProductDocument> docs) {
+    }
+
+    // Solr calls a corrected version of the whole query a "collation".
+    public record Spellcheck(Map<String, String> collations) {
     }
 }
