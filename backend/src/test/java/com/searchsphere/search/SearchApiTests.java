@@ -71,6 +71,24 @@ class SearchApiTests {
                 .andExpect(jsonPath("$.totalItems").value(1));
     }
 
+    // The synonyms come from infrastructure/solr/products/conf/synonyms.txt.
+    @ParameterizedTest
+    @CsvSource({
+            "rucksack, Hiking Backpack",             // one word to one word
+            "skipping ropes, Speed Jump Rope",       // phrase to phrase
+            "northpeak trainers, Trail Running Shoes", // word to phrase, with another field
+            "trainers road, Road Running Shoes"})
+    void findsProductsThroughSynonyms(String q, String expected) throws Exception {
+        save("Hiking Backpack", "Ventilated", "Campfolk", "Outdoors", "95.00", 4.1, true);
+        save("Speed Jump Rope", "Tangle-free", "Corepulse", "Fitness", "15.00", 4.2, true);
+        save("Climbing Rope", "For climbing", "Campfolk", "Outdoors", "80.00", 4.2, true);
+        indexing.reindexAll();
+
+        search("q", q)
+                .andExpect(jsonPath("$.items[*].name", contains(expected)))
+                .andExpect(jsonPath("$.correctedQuery").isEmpty());
+    }
+
     @ParameterizedTest
     @CsvSource({
             "sheos, shoes, 3",                       // swapped letters

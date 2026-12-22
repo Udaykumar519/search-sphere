@@ -43,13 +43,20 @@
   <fieldType name="pdouble" class="solr.DoublePointField"/>
   <fieldType name="pdate" class="solr.DatePointField"/>
 
-  <!-- One analyzer for both indexing and queries, so both sides produce the same terms. -->
+  <!-- Both analyzers must stay the same apart from synonyms, or searches will miss products. -->
   <fieldType name="text_en" class="solr.TextField" positionIncrementGap="100">
-    <analyzer>
+    <analyzer type="index">
       <tokenizer name="standard"/>
       <filter name="lowercase"/>
       <filter name="englishPossessive"/>
       <!-- Reduces words to a stem: "shoes" and "shoe" both become "shoe". -->
+      <filter name="porterStem"/>
+    </analyzer>
+    <analyzer type="query">
+      <tokenizer name="standard"/>
+      <filter name="lowercase"/>
+      <filter name="englishPossessive"/>
+      <filter name="synonymGraph" synonyms="synonyms.txt" ignoreCase="true"/>
       <filter name="porterStem"/>
     </analyzer>
   </fieldType>

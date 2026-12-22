@@ -1,0 +1,30 @@
+# Applied to search text only, so changes need a Solr restart but no reindex.
+# Format: what a shopper types => what to search for.
+# The left side must list each form (singular and plural); the right side is stemmed automatically.
+# Repeat the typed word on the right, or products that use it would stop matching.
+
+# Footwear
+trainer, trainers => trainers, sneakers, running shoes
+
+# Electronics
+earphone, earphones => earphones, earbuds, headphones
+smartwatch, smartwatches => smartwatch, smart watch
+fitness tracker, fitness trackers => fitness tracker, smart watch
+screen, screens => screen, monitor
+
+# Kitchen
+frying pan, frying pans => frying pan, skillet
+coffee maker, coffee makers => coffee maker, espresso machine
+
+# Outdoors
+rucksack, rucksacks => rucksack, backpack
+torch, torches => torch, headlamp
+flask, flasks, thermos => flask, thermos, water bottle
+
+# Home
+couch, couches, settee => couch, settee, sofa
+
+# Fitness
+skipping rope, skipping ropes => skipping rope, jump rope
+weights => weights, dumbbells, kettlebell
+stationary bike, stationary bikes, spin bike => stationary bike, spin bike, exercise bike

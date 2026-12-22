@@ -17,7 +17,7 @@ Defined in `infrastructure/solr/products/conf/schema.xml`.
 | `price`, `rating`, `inStock`, `createdAt`, `updatedAt` | Numbers, boolean, dates | Filtering and sorting |
 
 Text is split into words, lowercased and stemmed, so "Shoes" and "shoe" match.
-Queries go through the same steps. The product `id` is the unique key, so indexing
+Queries go through the same steps, plus synonyms. The product `id` is the unique key, so indexing
 a product again replaces it.
 
 ## Query rules
@@ -29,6 +29,10 @@ a product again replaces it.
   a short field counts more than one in a long field.
 - Punctuation and Solr operators in the search text are ignored. Text with no words
   or numbers finds nothing; blank text returns a 400 error.
+- Synonyms in `infrastructure/solr/products/conf/synonyms.txt` also match: "rucksack"
+  finds backpacks. They work one way, from the shopper's word to the catalogue's word.
+  They apply to searches only, so after editing the list run `docker compose restart solr`;
+  no reindex is needed.
 - If nothing matches, Solr looks for a similar spelling that does have results, with the
   same filters applied. The response then includes `correctedQuery`, and the website says
   what it searched for. A search that finds anything is never corrected.
@@ -70,6 +74,8 @@ for indexing and queries.
 
 - Typo correction needs the first letter to be right, a word of at least 4 letters, and at
   most 2 mistakes per word.
-- No synonyms or autocomplete.
+- Synonyms are a small hand-written list. Misspelled ones ("trianers") are not corrected,
+  because corrections come only from words in the catalogue.
+- No autocomplete.
 - Requiring every word means one unmatched word gives no results.
 - Product changes appear in search only after a reindex.
