@@ -3,6 +3,7 @@ package com.searchsphere.common;
 import java.util.List;
 
 import com.searchsphere.product.ProductNotFoundException;
+import com.searchsphere.search.SearchUnavailableException;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ProductNotFoundException.class)
     public ProblemDetail handleNotFound(ProductNotFoundException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(SearchUnavailableException.class)
+    public ProblemDetail handleSearchUnavailable(SearchUnavailableException exception) {
+        logger.error(exception.getMessage(), exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
     }
 
     // Adds which fields failed, so a client can show each message next to its input.

@@ -3,7 +3,7 @@ package com.searchsphere.product;
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.searchsphere.TestDatabaseConfiguration;
+import com.searchsphere.TestContainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestDatabaseConfiguration.class)
+@Import(TestContainersConfiguration.class)
 class ProductApiTests {
 
     private static final String VALID_BODY = """

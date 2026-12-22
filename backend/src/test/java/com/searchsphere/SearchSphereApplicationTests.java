@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Starts the full application context, so this also fails if the app cannot boot.
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestDatabaseConfiguration.class)
+@Import(TestContainersConfiguration.class)
 class SearchSphereApplicationTests {
 
     @Autowired

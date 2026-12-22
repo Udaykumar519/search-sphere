@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Restart Solr after changing this file, and re-index the products if fields or analyzers changed. -->
+<schema name="products" version="1.7">
+  <uniqueKey>id</uniqueKey>
+
+  <!-- Exact values, for filtering. -->
+  <field name="id" type="string" indexed="true" stored="true" required="true"/>
+  <field name="brand" type="string" indexed="true" stored="true"/>
+  <field name="category" type="string" indexed="true" stored="true"/>
+  <field name="tags" type="string" indexed="true" stored="true" multiValued="true"/>
+  <field name="price" type="pdouble" indexed="true" stored="true"/>
+  <field name="rating" type="pdouble" indexed="true" stored="true"/>
+  <field name="inStock" type="boolean" indexed="true" stored="true"/>
+  <field name="createdAt" type="pdate" indexed="true" stored="true"/>
+  <field name="updatedAt" type="pdate" indexed="true" stored="true"/>
+
+  <!-- Text split into words, for searching. -->
+  <field name="name" type="text_en" indexed="true" stored="true"/>
+  <field name="description" type="text_en" indexed="true" stored="true"/>
+
+  <!-- Searchable copies of exact-value fields, so "northpeak" matches the brand "Northpeak". -->
+  <field name="brandText" type="text_en" indexed="true" stored="false"/>
+  <field name="categoryText" type="text_en" indexed="true" stored="false"/>
+  <field name="tagsText" type="text_en" indexed="true" stored="false" multiValued="true"/>
+  <copyField source="brand" dest="brandText"/>
+  <copyField source="category" dest="categoryText"/>
+  <copyField source="tags" dest="tagsText"/>
+
+  <!-- Used internally by Solr to track document versions. -->
+  <field name="_version_" type="plong" indexed="false" stored="false"/>
+
+  <fieldType name="string" class="solr.StrField" sortMissingLast="true"/>
+  <fieldType name="boolean" class="solr.BoolField" sortMissingLast="true"/>
+  <fieldType name="plong" class="solr.LongPointField"/>
+  <fieldType name="pdouble" class="solr.DoublePointField"/>
+  <fieldType name="pdate" class="solr.DatePointField"/>
+
+  <!-- One analyzer for both indexing and queries, so both sides produce the same terms. -->
+  <fieldType name="text_en" class="solr.TextField" positionIncrementGap="100">
+    <analyzer>
+      <tokenizer name="standard"/>
+      <filter name="lowercase"/>
+      <filter name="englishPossessive"/>
+      <!-- Reduces words to a stem: "shoes" and "shoe" both become "shoe". -->
+      <filter name="porterStem"/>
+    </analyzer>
+  </fieldType>
+</schema>

@@ -23,6 +23,7 @@ services:
     environment:
       # Inside the Compose network the database is reached by its service name.
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/searchsphere
+      SOLR_URL: http://solr:8983/solr/products
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-searchsphere}
     ports:
       - "127.0.0.1:8080:8080"
@@ -38,5 +39,34 @@ services:
     depends_on:
       - backend
 
+  solr:
+    image: solr:10.1.0-slim
+    # Creates the "products" core on first start, and applies the config from Git on every start.
+    command:
+      - bash
+      - -c
+      - >-
+        precreate-core products /config/products
+        && cp /config/products/conf/* /var/solr/data/products/conf/
+        && exec solr-fg --user-managed
+    environment:
+      SOLR_HEAP: 512m
+    ports:
+      - "127.0.0.1:8983:8983"
+    volumes:
+      - ./infrastructure/solr/products:/config/products:ro
+      - solr-data:/var/solr
+
+  # Web UI for browsing the database during local development.
+  adminer:
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - db
+
 volumes:
   db-data:
+  solr-data:
