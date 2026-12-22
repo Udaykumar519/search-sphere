@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -171,6 +172,13 @@ class ProductApiTests {
         assertThat(after.getName()).isEqualTo("Camp Mug");
         assertThat(after.getCreatedAt()).isEqualTo(before.getCreatedAt());
         assertThat(after.getUpdatedAt()).isAfter(before.getUpdatedAt());
+    }
+
+    @Test
+    void deletesProduct() throws Exception {
+        mockMvc.perform(delete("/api/products/{id}", shoesId)).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/products/{id}", shoesId)).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/products/{id}", shoesId)).andExpect(status().isNotFound());
     }
 
     @Test

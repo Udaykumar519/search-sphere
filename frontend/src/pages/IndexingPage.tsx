@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import { ApiError, request } from '../api'
 
 interface IndexingStatus {
-  waiting: number
-  failed: number
-  oldestWaitingSeconds: number
-  problems: { productId: number; attempts: number; failed: boolean; lastError: string; requestedAt: string }[]
+  unpublished: number
+  oldestUnpublishedSeconds: number
+  consumerLag: number | null // null: Kafka cannot be reached
+  consumerError: string | null
+  deadLetterCount: number
+  deadLetters: { id: number; productId: number | null; payload: string; error: string | null; failedAt: string }[]
 }
 
 interface CheckResult {
@@ -47,11 +49,11 @@ export function IndexingPage() {
     }
   }, [])
 
-  async function run<T>(path: string, describe: (answer: T) => string) {
+  async function run<T>(path: string, describe: (answer: T) => string, method = 'POST') {
     setBusy(true)
     setResult(undefined)
     try {
-      setResult(describe(await request<T>(path, { method: 'POST' })))
+      setResult(describe(await request<T>(path, { method })))
     } catch (cause) {
       setResult(messageOf(cause))
     }
@@ -61,15 +63,25 @@ export function IndexingPage() {
   return (
     <>
       <h1>Search indexing</h1>
-      <p>Product changes are saved first, then copied to the search index in the background.</p>
+      <p>Each product change is saved, published to Kafka, and then copied to the search index by a consumer.</p>
       {error && <p role="alert" className="error">{error}</p>}
       {!status && !error && <p>Loading status…</p>}
       {status && (
         <dl className="stats">
-          <div><dt>Waiting</dt><dd>{status.waiting}</dd></div>
-          <div><dt>Longest wait</dt><dd>{status.oldestWaitingSeconds} s</dd></div>
-          <div><dt>Failed</dt><dd>{status.failed}</dd></div>
+          <div>
+            <dt>Not published yet</dt>
+            <dd>{status.unpublished}</dd>
+            {status.unpublished > 0 && <dd className="note">oldest: {status.oldestUnpublishedSeconds} s</dd>}
+          </div>
+          <div><dt>Not indexed yet (consumer lag)</dt><dd>{status.consumerLag ?? '–'}</dd></div>
+          <div><dt>Dead letters</dt><dd>{status.deadLetterCount}</dd></div>
         </dl>
+      )}
+      {status?.consumerLag === null && (
+        <p role="alert" className="error">Kafka cannot be reached. Changes are kept and published when it is back.</p>
+      )}
+      {status?.consumerError && (
+        <p role="alert" className="error">The consumer is having trouble: {status.consumerError}</p>
       )}
 
       <div className="actions">
@@ -78,10 +90,10 @@ export function IndexingPage() {
             `Check finished: ${check.missing} missing, ${check.outdated} outdated, ${check.removed} removed.`)}>
           Check index
         </button>
-        <button type="button" className="secondary" disabled={busy || !status?.failed}
-          onClick={() => run<{ retried: number }>('/api/admin/indexing/retry', (answer) =>
-            `${answer.retried} failed updates will be tried again.`)}>
-          Retry failed
+        <button type="button" className="secondary" disabled={busy || !status?.deadLetterCount}
+          onClick={() => run<{ retried: number }>('/api/admin/dead-letters/retry', (answer) =>
+            `${answer.retried} products will be indexed again.`)}>
+          Retry dead letters
         </button>
         <button type="button" className="secondary" disabled={busy}
           onClick={() => run<{ indexed: number }>('/api/admin/reindex', (answer) =>
@@ -91,21 +103,29 @@ export function IndexingPage() {
       </div>
       <p role="status">{busy ? 'Working…' : result}</p>
 
-      {status && status.problems.length > 0 && (
+      {status && status.deadLetters.length > 0 && (
         <div className="table-scroll">
           <table>
-            <caption>Updates with problems</caption>
+            <caption>Messages the consumer gave up on</caption>
             <thead>
-              <tr><th>Product</th><th>State</th><th>Rejected</th><th>Changed at</th><th>Last error</th></tr>
+              <tr><th>Product</th><th>Failed at</th><th>Error</th><th>Message</th><th></th></tr>
             </thead>
             <tbody>
-              {status.problems.map((problem) => (
-                <tr key={problem.productId}>
-                  <td><Link to={`/products/${problem.productId}`}>{problem.productId}</Link></td>
-                  <td>{problem.failed ? 'Failed' : 'Will retry'}</td>
-                  <td>{problem.attempts} times</td>
-                  <td>{new Date(problem.requestedAt).toLocaleString()}</td>
-                  <td>{problem.lastError}</td>
+              {status.deadLetters.map((letter) => (
+                <tr key={letter.id}>
+                  <td>
+                    {letter.productId === null
+                      ? 'Unknown' : <Link to={`/products/${letter.productId}`}>{letter.productId}</Link>}
+                  </td>
+                  <td>{new Date(letter.failedAt).toLocaleString()}</td>
+                  <td>{letter.error}</td>
+                  <td><code>{letter.payload}</code></td>
+                  <td>
+                    <button type="button" className="secondary" disabled={busy}
+                      onClick={() => run(`/api/admin/dead-letters/${letter.id}`, () => 'Message discarded.', 'DELETE')}>
+                      Discard
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

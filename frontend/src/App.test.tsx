@@ -175,13 +175,32 @@ test('the indexing page shows problems and reports the result of a check', async
   fetchMock.mockImplementation(async (url: string) => url === '/api/admin/reconcile'
     ? json({ missing: 2, outdated: 1, removed: 0 })
     : json({
-        waiting: 3, failed: 1, oldestWaitingSeconds: 42,
-        problems: [{ productId: 7, attempts: 10, failed: true, lastError: 'bad data', requestedAt: product.updatedAt }],
+        unpublished: 3, oldestUnpublishedSeconds: 42, consumerLag: null, consumerError: null, deadLetterCount: 1,
+        deadLetters: [{ id: 1, productId: 7, payload: '{}', error: 'bad data', failedAt: product.updatedAt }],
       }))
   open('/admin/indexing')
 
-  await screen.findByText('42 s')
+  await screen.findByText('oldest: 42 s')
+  screen.getByText(/Kafka cannot be reached/)
   screen.getByText('bad data')
   await userEvent.click(screen.getByRole('button', { name: 'Check index' }))
   await screen.findByText('Check finished: 2 missing, 1 outdated, 0 removed.')
+})
+
+test('deletes a product only after confirmation', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+    init?.method === 'DELETE' ? new Response(null, { status: 204 }) : respond(url, init))
+  const deletions = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => url)
+  open('/products/7')
+
+  const button = await screen.findByRole('button', { name: 'Delete product' })
+  await userEvent.click(button)
+  expect(deletions()).toEqual([])
+
+  confirm.mockReturnValue(true)
+  await userEvent.click(button)
+  await screen.findByRole('heading', { name: 'Products' })
+  expect(deletions()).toEqual(['/api/products/7'])
 })

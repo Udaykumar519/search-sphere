@@ -4,12 +4,12 @@ A product discovery platform built in stages: Spring Boot first, then Solr,
 Kafka, Elasticsearch and semantic search. See [projectplan.md](projectplan.md)
 for the roadmap.
 
-**Current stage:** Phase 4 complete: product search with Apache Solr, kept up to date
-automatically and recovering from failures by itself.
+**Current stage:** Phase 5 complete: product search with Apache Solr, kept up to date
+through Kafka events and recovering from failures by itself.
 
 ## Run in Docker
 
-Needs only Docker. This starts the website, the API, PostgreSQL, Solr and Adminer,
+Needs only Docker. This starts the website, the API, PostgreSQL, Kafka, Solr and two admin tools,
 and fills an empty database with 2,880 demo products.
 
 ```bash
@@ -33,22 +33,23 @@ run `docker compose restart solr` and use **Rebuild index** on the Indexing page
 | Indexing status | http://localhost:3000/admin/indexing |
 | Database GUI (Adminer) | http://localhost:8081, system `PostgreSQL`, server `db`; user, password and database are all `searchsphere` |
 | Solr GUI | http://localhost:8983 |
+| Kafka GUI | http://localhost:8082 |
 
 | Command | Effect |
 |---|---|
 | `docker compose logs -f backend` | Follow the API logs |
 | `docker compose down` | Stop and remove the containers, keep the data |
-| `docker compose down -v` | Also delete the product data and search index |
+| `docker compose down -v` | Also delete the product data, search index and Kafka messages |
 
 The database password is a local development default. To change it, set
 `POSTGRES_PASSWORD` in a `.env` file (ignored by Git) before the first start.
 
 ## Run the API without Docker
 
-Needs Java 21 and Maven 3.9 or later. The database and Solr still run in Docker:
+Needs Java 21 and Maven 3.9 or later. The database, Solr and Kafka still run in Docker:
 
 ```bash
-docker compose up -d db solr
+docker compose up -d db solr kafka
 docker compose stop backend   # frees port 8080 if the API container is running
 mvn -f backend/pom.xml spring-boot:run
 ```
@@ -68,7 +69,7 @@ Open http://localhost:5173.
 
 ## Run the tests
 
-Docker must be running, because the backend tests start a temporary PostgreSQL and Solr.
+Docker must be running, because the backend tests start a temporary PostgreSQL, Kafka and Solr.
 
 ```bash
 mvn -f backend/pom.xml test
@@ -92,6 +93,7 @@ searches. See [docs/search.md](docs/search.md) for the results so far.
 | `GET /api/products/{id}` | One product, or a 404 error |
 | `POST /api/products` | Create a product |
 | `PUT /api/products/{id}` | Replace a product |
+| `DELETE /api/products/{id}` | Delete a product |
 | `GET /api/admin/indexing` | Indexing status; the related actions are in [docs/indexing.md](docs/indexing.md) |
 | `POST /api/admin/reindex` | Rebuild the whole search index from PostgreSQL |
 | `GET /actuator/health` | Spring Boot Actuator health, for monitoring tools |
@@ -110,4 +112,4 @@ Optional query parameters for both `GET /api/products` and `GET /api/search`:
 Search also requires `q`, the text to search for. See [docs/search.md](docs/search.md)
 for how matching and ranking work.
 
-The create, update and admin endpoints have no authentication yet, so run this only locally.
+The create, update, delete and admin endpoints have no authentication yet, so run this only locally.

@@ -81,7 +81,8 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const problem = await response.json().catch(() => null)
     throw new ApiError(problem?.detail ?? `Request failed (${response.status})`, problem?.errors)
   }
-  return response.json()
+  // 204 means success with nothing to return.
+  return response.status === 204 ? (undefined as T) : response.json()
 }
 
 export function saveProduct(input: ProductInput, id?: number): Promise<Product> {
@@ -90,6 +91,10 @@ export function saveProduct(input: ProductInput, id?: number): Promise<Product> 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
+}
+
+export function deleteProduct(id: number): Promise<void> {
+  return request(`/api/products/${id}`, { method: 'DELETE' })
 }
 
 interface Result<T> {

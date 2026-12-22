@@ -665,7 +665,7 @@ Update this checklist as milestones are completed.
 
 ### Distributed systems
 
--   [ ] Phase 5: Kafka event-driven indexing
+-   [x] Phase 5: Kafka event-driven indexing
 -   [ ] Phase 6: Resilience and observability
 
 ### Search and AI expansion

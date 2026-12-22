@@ -33,21 +33,29 @@ public class ProductService {
 
     @Transactional
     public ProductResponse create(ProductRequest request) {
-        return saveAndAnnounce(new Product(request));
+        return saveAndAnnounce(new Product(request), ProductChanged.Type.CREATED);
     }
 
     @Transactional
     public ProductResponse update(long id, ProductRequest request) {
         Product product = load(id);
         product.apply(request);
-        return saveAndAnnounce(product);
+        return saveAndAnnounce(product, ProductChanged.Type.UPDATED);
     }
 
-    // Flushing writes the change now, so the new version number is known. The indexing package
-    // listens for the event and queues the product in this same transaction.
-    private ProductResponse saveAndAnnounce(Product product) {
+    @Transactional
+    public void delete(long id) {
+        Product product = load(id);
+        repository.delete(product);
+        repository.flush();
+        events.publishEvent(new ProductChanged(ProductChanged.Type.DELETED, id, product.getVersion()));
+    }
+
+    // Flushing writes the change now, so the new version number is known. The outbox
+    // listens for the event and stores it in this same transaction.
+    private ProductResponse saveAndAnnounce(Product product, ProductChanged.Type type) {
         Product saved = repository.saveAndFlush(product);
-        events.publishEvent(new ProductChanged(saved.getId(), saved.getVersion()));
+        events.publishEvent(new ProductChanged(type, saved.getId(), saved.getVersion()));
         return ProductResponse.from(saved);
     }
 

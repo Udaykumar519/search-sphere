@@ -6,10 +6,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
-// Throwaway PostgreSQL and Solr for tests. Image versions match compose.yaml.
+// Throwaway PostgreSQL, Kafka and Solr for tests. Image versions match compose.yaml.
 @TestConfiguration(proxyBeanMethods = false)
 public class TestContainersConfiguration {
 
@@ -18,6 +19,12 @@ public class TestContainersConfiguration {
     @ServiceConnection
     PostgreSQLContainer postgres() {
         return new PostgreSQLContainer("postgres:18-alpine");
+    }
+
+    @Bean
+    @ServiceConnection
+    KafkaContainer kafka() {
+        return new KafkaContainer("apache/kafka:4.4.0");
     }
 
     // Uses the real schema, so tests fail if the code and the schema disagree.
