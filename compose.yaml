@@ -30,5 +30,13 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    image: search-sphere-frontend
+    ports:
+      - "127.0.0.1:3000:8080"
+    depends_on:
+      - backend
+
 volumes:
   db-data:

@@ -1,0 +1,106 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { App } from './App'
+
+const product = {
+  id: 7, name: 'Trail Shoes', description: 'Grippy shoes', brand: 'Northpeak', category: 'Footwear',
+  price: 89.5, rating: 4.5, inStock: true, tags: ['running', 'outdoor'],
+  createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-01T09:00:00Z',
+}
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+// Answers like the API does; individual tests override the save response.
+let saveResponse: () => Response
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  if (init?.method === 'POST' || init?.method === 'PUT') return saveResponse()
+  if (url === '/api/products/filters') return json({ categories: ['Footwear', 'Home'], brands: ['Northpeak'] })
+  if (url === '/api/products/7') return json(product)
+  if (url.startsWith('/api/products?')) {
+    return json({ items: [product], page: 0, size: 24, totalItems: 30, totalPages: 2 })
+  }
+  return json({ detail: 'Product 999 was not found' }, 404)
+})
+
+const requested = () => fetchMock.mock.calls.map(([url]) => url)
+const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+
+beforeEach(() => {
+  saveResponse = () => json(product)
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('scrollTo', vi.fn())
+})
+
+afterEach(() => {
+  cleanup()
+  fetchMock.mockClear()
+  vi.unstubAllGlobals()
+})
+
+test('lists products and opens the details', async () => {
+  open('/')
+  await userEvent.click(await screen.findByRole('link', { name: 'Trail Shoes' }))
+
+  await screen.findByRole('heading', { name: 'Trail Shoes', level: 1 })
+  screen.getByText('$89.50')
+  screen.getByText('Grippy shoes')
+})
+
+test('paging and filters are sent to the API, and a new filter returns to page 1', async () => {
+  open('/')
+  await userEvent.click(await screen.findByRole('button', { name: 'Next' }))
+  await screen.findByText('Page 2 of 2')
+  expect(requested()).toContain('/api/products?page=1&size=24')
+
+  await userEvent.selectOptions(screen.getByLabelText('Category'), 'Footwear')
+  await screen.findByText('Page 1 of 2')
+  expect(requested()).toContain('/api/products?category=Footwear&page=0&size=24')
+
+  await userEvent.type(screen.getByLabelText('Search by name'), 'shoes{Enter}')
+  await screen.findByText('30 products found')
+  expect(requested()).toContain('/api/products?q=shoes&category=Footwear&page=0&size=24')
+})
+
+test('shows the API message for an unknown product', async () => {
+  open('/products/999')
+  expect((await screen.findByRole('alert')).textContent).toBe('Product 999 was not found')
+})
+
+test('shows a clear message when the API is unreachable', async () => {
+  fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  open('/products/7')
+  expect((await screen.findByRole('alert')).textContent).toContain('Could not reach the server')
+})
+
+test('shows validation errors next to their fields and keeps the input', async () => {
+  saveResponse = () => json({
+    detail: 'One or more fields are invalid',
+    errors: [{ field: 'price', message: 'must not be null' }, { field: 'tags[0]', message: 'is too long' }],
+  }, 400)
+  open('/products/new')
+  await userEvent.type(screen.getByLabelText('Name'), 'Mug')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await screen.findByText('must not be null')
+  screen.getByText('is too long')
+  expect(screen.getByLabelText('Price').getAttribute('aria-invalid')).toBe('true')
+  expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Mug')
+})
+
+test('edits a product and returns to its page', async () => {
+  open('/products/7/edit')
+  const price = await screen.findByLabelText('Price')
+  await userEvent.clear(price)
+  await userEvent.type(price, '75.25')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  await screen.findByRole('link', { name: 'Edit product' })
+  const [url, init] = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')!
+  expect(url).toBe('/api/products/7')
+  expect(JSON.parse(String(init!.body))).toEqual({
+    name: 'Trail Shoes', description: 'Grippy shoes', brand: 'Northpeak', category: 'Footwear',
+    price: 75.25, rating: 4.5, inStock: true, tags: ['running', 'outdoor'],
+  })
+})

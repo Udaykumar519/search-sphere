@@ -1,5 +1,7 @@
 # Build output
 target/
+node_modules/
+dist/
 
 # IDE and OS files
 .idea/

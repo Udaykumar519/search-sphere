@@ -654,8 +654,8 @@ Update this checklist as milestones are completed.
 
 ### Foundations and application
 
--   [ ] Phase 0: Environment and repository
--   [ ] Phase 1: Website, Spring Boot API and PostgreSQL
+-   [x] Phase 0: Environment and repository
+-   [x] Phase 1: Website, Spring Boot API and PostgreSQL
 
 ### Search engineering
 

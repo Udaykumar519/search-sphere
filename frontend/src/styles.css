@@ -1,0 +1,61 @@
+:root {
+  --text: #1c2430;
+  --muted: #5a6675;
+  --line: #d5dbe3;
+  --accent: #0b5c8a;
+  --error: #b3261e;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: #f5f7f9;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0.5rem 0 1rem; }
+main { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+.site-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.9rem max(1rem, calc((100% - 1120px) / 2 + 1rem));
+  background: #fff; border-bottom: 1px solid var(--line);
+}
+.logo { font-size: 1.2rem; font-weight: 700; color: var(--text); text-decoration: none; }
+
+label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 600; }
+input, select, textarea, button { font: inherit; }
+input:not([type='checkbox']), select, textarea {
+  width: 100%; min-height: 2.5rem; padding: 0.4rem 0.6rem; font-weight: 400;
+  color: inherit; background: #fff; border: 1px solid #8a95a3; border-radius: 6px;
+}
+[aria-invalid='true'] { border-color: var(--error) !important; }
+.checkbox { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; }
+button, .button {
+  display: inline-block; min-height: 2.5rem; padding: 0.45rem 1rem; font-weight: 600; cursor: pointer;
+  color: #fff; background: var(--accent); border: 1px solid var(--accent); border-radius: 6px; text-decoration: none;
+}
+button.secondary { color: var(--accent); background: transparent; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #6bb3dc; outline-offset: 2px; }
+.actions { display: flex; align-items: center; gap: 0.75rem; }
+
+.filters {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; align-items: end;
+  padding-bottom: 1.25rem; border-bottom: 1px solid var(--line);
+}
+.filters .wide { grid-column: 1 / -1; }
+
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem;
+  margin: 0; padding: 0; list-style: none;
+}
+.card { padding: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.card h2 { margin: 0.25rem 0; font-size: 1.05rem; line-height: 1.35; }
+.card p, .detail p { margin: 0.35rem 0; }
+.detail .button { margin-top: 1rem; }
+.detail { max-width: 65ch; overflow-wrap: anywhere; }
+.price { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); font-size: 0.875rem; }
+.error { color: var(--error); font-size: 0.9rem; }
+.paging { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.5rem; }
+.product-form { display: grid; gap: 1rem; max-width: 560px; }

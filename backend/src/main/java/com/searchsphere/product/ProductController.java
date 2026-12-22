@@ -28,6 +28,11 @@ public class ProductController {
         return service.find(query);
     }
 
+    @GetMapping("/filters")
+    public ProductFiltersResponse filters() {
+        return service.findFilters();
+    }
+
     @GetMapping("/{id}")
     public ProductResponse get(@PathVariable long id) {
         return service.findById(id);

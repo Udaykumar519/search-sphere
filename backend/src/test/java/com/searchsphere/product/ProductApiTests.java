@@ -125,6 +125,14 @@ class ProductApiTests {
     }
 
     @Test
+    void listsDistinctFilterValues() throws Exception {
+        mockMvc.perform(get("/api/products/filters"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories", contains("Footwear", "Outdoors")))
+                .andExpect(jsonPath("$.brands", contains("Northpeak", "Stridewell")));
+    }
+
+    @Test
     void returnsOneProduct() throws Exception {
         mockMvc.perform(get("/api/products/{id}", shoesId))
                 .andExpect(status().isOk())

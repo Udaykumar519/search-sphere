@@ -20,6 +20,10 @@ public class ProductService {
         return ProductPageResponse.from(repository.findAll(ProductSpecifications.matching(query), page));
     }
 
+    public ProductFiltersResponse findFilters() {
+        return new ProductFiltersResponse(repository.findCategories(), repository.findBrands());
+    }
+
     public ProductResponse findById(long id) {
         return ProductResponse.from(load(id));
     }

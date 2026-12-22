@@ -4,15 +4,20 @@ A product discovery platform built in stages: Spring Boot first, then Solr,
 Kafka, Elasticsearch and semantic search. See [projectplan.md](projectplan.md)
 for the roadmap.
 
-**Current stage:** Phase 1, the product catalogue API backed by PostgreSQL.
+**Current stage:** Phase 1, a product website and catalogue API backed by PostgreSQL.
 
 ## Run in Docker
 
-Needs only Docker. This starts the API and a PostgreSQL database, and fills an
-empty database with 2,880 demo products.
+Needs only Docker. This starts the website, the API and a PostgreSQL database,
+and fills an empty database with 2,880 demo products.
 
 ```bash
 docker compose up -d --build
+```
+
+Open http://localhost:3000 for the website, or call the API directly:
+
+```bash
 curl "http://localhost:8080/api/products?category=Footwear&sort=price_asc&size=5"
 ```
 
@@ -35,13 +40,26 @@ docker compose stop backend   # frees port 8080 if the API container is running
 mvn -f backend/pom.xml spring-boot:run
 ```
 
-## Run the tests
+## Work on the website
 
-Docker must be running, because the tests start a temporary PostgreSQL.
+Needs Node.js 24 or later (or a recent 22), with the API running on port 8080.
+Vite reloads the page as you edit:
 
 ```bash
-cd backend
-mvn test
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Run the tests
+
+Docker must be running, because the backend tests start a temporary PostgreSQL.
+
+```bash
+mvn -f backend/pom.xml test
+npm --prefix frontend test
 ```
 
 ## Endpoints
@@ -50,6 +68,7 @@ mvn test
 |---|---|
 | `GET /api/health` | Simple check that the API is responding |
 | `GET /api/products` | List products, with filters, sorting and paging |
+| `GET /api/products/filters` | Categories and brands to filter by |
 | `GET /api/products/{id}` | One product, or a 404 error |
 | `POST /api/products` | Create a product |
 | `PUT /api/products/{id}` | Replace a product |
