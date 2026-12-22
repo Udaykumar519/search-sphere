@@ -4,7 +4,8 @@ A product discovery platform built in stages: Spring Boot first, then Solr,
 Kafka, Elasticsearch and semantic search. See [projectplan.md](projectplan.md)
 for the roadmap.
 
-**Current stage:** Phase 3, improving search relevance and usability with Apache Solr.
+**Current stage:** Phase 3 complete: a product website with Apache Solr search, typo
+correction, synonyms, suggestions and filters with counts.
 
 ## Run in Docker
 
@@ -76,6 +77,11 @@ mvn -f backend/pom.xml test
 npm --prefix frontend test
 ```
 
+## Measure search quality
+
+With the app running and indexed, `python3 relevance/evaluate.py` scores 40 sample
+searches. See [docs/search.md](docs/search.md) for the results so far.
+
 ## Endpoints
 
 | Endpoint | Purpose |
@@ -83,6 +89,7 @@ npm --prefix frontend test
 | `GET /api/health` | Simple check that the API is responding |
 | `GET /api/products` | List products, with filters, sorting and paging |
 | `GET /api/search?q=...` | Search products with Solr, best match first |
+| `GET /api/search/suggestions?q=...` | Product names that complete the typed text |
 | `GET /api/products/filters` | Categories and brands to filter by |
 | `GET /api/products/{id}` | One product, or a 404 error |
 | `POST /api/products` | Create a product |
@@ -97,6 +104,7 @@ Optional query parameters for both `GET /api/products` and `GET /api/search`:
 | `category`, `brand` | Exact match |
 | `inStock` | `true` or `false` |
 | `minPrice`, `maxPrice` | Inclusive price range |
+| `minRating` | Lowest rating, from 0 to 5 |
 | `sort` | `newest`, `price_asc`, `price_desc`, `rating`; also `name` when browsing and `relevance` when searching. Default: `newest` when browsing, `relevance` when searching |
 | `page`, `size` | Page number from 0, and items per page (default 20, maximum 100) |
 

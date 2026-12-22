@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { formatPrice, useApi, type ProductFilters, type ProductPage } from '../api'
+import { formatPrice, useApi, type ProductFilters, type ProductPage, type TextPart } from '../api'
 
-const FILTER_NAMES = ['q', 'category', 'brand', 'inStock', 'minPrice', 'maxPrice', 'sort'] as const
+const FILTER_NAMES = ['q', 'category', 'brand', 'inStock', 'minPrice', 'maxPrice', 'minRating', 'sort'] as const
 type Filters = Record<(typeof FILTER_NAMES)[number], string>
 
 const PAGE_SIZE = '24'
@@ -20,6 +20,40 @@ function toParams(filters: Filters): URLSearchParams {
   return new URLSearchParams(Object.entries(filters).filter(([, value]) => value.trim() !== ''))
 }
 
+interface Option {
+  value: string
+  count?: number
+}
+
+// Always lists the selected value, even if it currently has no results, so the box shows the truth.
+function FilterOptions({ options, selected }: { options: Option[]; selected: string }) {
+  const missing = selected !== '' && !options.some((option) => option.value === selected)
+  return (
+    <>
+      <option value="">All</option>
+      {missing && <option value={selected}>{selected}</option>}
+      {options.map(({ value, count }) => (
+        <option key={value} value={value}>{count === undefined ? value : `${value} (${count})`}</option>
+      ))}
+    </>
+  )
+}
+
+function Highlighted({ parts, fallback }: { parts?: TextPart[]; fallback: string }) {
+  if (!parts?.length) return fallback
+  return parts.map((part, index) => (part.match ? <mark key={index}>{part.text}</mark> : part.text))
+}
+
+// Waits until typing pauses, so suggestions are not requested for every key press.
+function useDebounced(value: string, delayMs: number): string {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+  return settled
+}
+
 export function ProductListPage() {
   // Filters live in the URL, so results can be bookmarked and the Back button works.
   const [params, setParams] = useSearchParams()
@@ -34,7 +68,17 @@ export function ProductListPage() {
   query.set('size', PAGE_SIZE)
 
   const { data, error } = useApi<ProductPage>(`${searching ? '/api/search' : '/api/products'}?${query}`)
-  const { data: options } = useApi<ProductFilters>('/api/products/filters')
+  const { data: allOptions } = useApi<ProductFilters>('/api/products/filters')
+  // Search results come with counts; until they arrive, and when browsing, list everything.
+  const categories: Option[] = data?.facets?.categories ?? allOptions?.categories.map((value) => ({ value })) ?? []
+  const brands: Option[] = data?.facets?.brands ?? allOptions?.brands.map((value) => ({ value })) ?? []
+
+  const typed = useDebounced(draft.q.trim(), 200)
+  const { data: suggested } = useApi<{ suggestions: string[] }>(
+    typed.length >= 2 && typed !== filters.q.trim()
+      ? `/api/search/suggestions?${new URLSearchParams({ q: typed })}` : null)
+
+  const hasFilters = Object.entries(filters).some(([name, value]) => name !== 'q' && name !== 'sort' && value !== '')
 
   // Changing a filter returns to page 1, because the old page may no longer exist.
   const apply = (change: Partial<Filters> = {}) => setParams(toParams({ ...draft, ...change }))
@@ -59,20 +103,27 @@ export function ProductListPage() {
       >
         <label className="wide">
           Search products
-          <input type="search" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+          <input type="search" list="suggestions" autoComplete="off" value={draft.q}
+            onChange={(e) => {
+              const q = e.target.value
+              // Choosing a suggestion searches straight away.
+              if (suggested?.suggestions.includes(q)) apply({ q })
+              else setDraft({ ...draft, q })
+            }} />
+          <datalist id="suggestions">
+            {suggested?.suggestions.map((name) => <option key={name} value={name} />)}
+          </datalist>
         </label>
         <label>
           Category
           <select value={draft.category} onChange={(e) => apply({ category: e.target.value })}>
-            <option value="">All</option>
-            {options?.categories.map((category) => <option key={category}>{category}</option>)}
+            <FilterOptions options={categories} selected={draft.category} />
           </select>
         </label>
         <label>
           Brand
           <select value={draft.brand} onChange={(e) => apply({ brand: e.target.value })}>
-            <option value="">All</option>
-            {options?.brands.map((brand) => <option key={brand}>{brand}</option>)}
+            <FilterOptions options={brands} selected={draft.brand} />
           </select>
         </label>
         <label>
@@ -84,6 +135,15 @@ export function ProductListPage() {
           Max price
           <input type="number" min="0" value={draft.maxPrice}
             onChange={(e) => setDraft({ ...draft, maxPrice: e.target.value })} />
+        </label>
+        <label>
+          Rating
+          <select value={draft.minRating} onChange={(e) => apply({ minRating: e.target.value })}>
+            <option value="">Any</option>
+            <option value="3.5">3.5 and up</option>
+            <option value="4">4 and up</option>
+            <option value="4.5">4.5 and up</option>
+          </select>
         </label>
         <label>
           Sort by
@@ -119,13 +179,35 @@ export function ProductListPage() {
             {data.correctedQuery && (
               <p>No results for “{filters.q}”. Showing results for <strong>{data.correctedQuery}</strong>.</p>
             )}
+            {data.partialMatch && <p>No product matches all your words. These match some of them.</p>}
             <p>{data.totalItems.toLocaleString('en-US')} products found</p>
           </div>
+          {data.totalItems === 0 && (
+            <div>
+              {searching && <p>Try fewer or more general words, or check the spelling.</p>}
+              {hasFilters && (
+                <button type="button" className="secondary"
+                  onClick={() => setParams(toParams({ ...readFilters(new URLSearchParams()), q: filters.q }))}>
+                  Remove filters
+                </button>
+              )}
+            </div>
+          )}
           <ul className="grid">
             {data.items.map((product) => (
               <li key={product.id} className="card">
                 <p className="muted">{product.brand} · {product.category}</p>
-                <h2><Link to={`/products/${product.id}`}>{product.name}</Link></h2>
+                <h2>
+                  <Link to={`/products/${product.id}`}>
+                    <Highlighted parts={data.highlights?.[product.id]?.name} fallback={product.name} />
+                  </Link>
+                </h2>
+                {/* Shown only when the description matched, to explain why the product was found. */}
+                {data.highlights?.[product.id]?.description.length ? (
+                  <p className="snippet">
+                    <Highlighted parts={data.highlights[product.id].description} fallback="" />
+                  </p>
+                ) : null}
                 <p className="price">{formatPrice(product.price)}</p>
                 <p className="muted">
                   Rated {product.rating.toFixed(1)} / 5 · {product.inStock ? 'In stock' : 'Out of stock'}

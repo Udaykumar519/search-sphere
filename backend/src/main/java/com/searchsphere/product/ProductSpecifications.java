@@ -30,6 +30,9 @@ final class ProductSpecifications {
             if (query.maxPrice() != null) {
                 conditions.add(cb.lessThanOrEqualTo(root.get("price"), query.maxPrice()));
             }
+            if (query.minRating() != null) {
+                conditions.add(cb.greaterThanOrEqualTo(root.get("rating"), query.minRating()));
+            }
             return cb.and(conditions.toArray(Predicate[]::new));
         };
     }

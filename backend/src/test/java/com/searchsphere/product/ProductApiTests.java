@@ -97,14 +97,14 @@ class ProductApiTests {
 
     @Test
     void combinesFilters() throws Exception {
-        mockMvc.perform(get("/api/products?category=Footwear&brand=Northpeak&inStock=true&minPrice=90&maxPrice=90"))
+        mockMvc.perform(get("/api/products?category=Footwear&brand=Northpeak&inStock=true&minPrice=90&maxPrice=90&minRating=4.5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].name", contains("Trail Shoes")));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "sort=unknown", "size=0", "size=101", "page=-1", "page=abc", "minPrice=-1", "minPrice=20&maxPrice=10"})
+            "sort=unknown", "size=0", "size=101", "page=-1", "page=abc", "minPrice=-1", "minPrice=20&maxPrice=10", "minRating=6"})
     void rejectsInvalidQueries(String query) throws Exception {
         mockMvc.perform(get("/api/products?" + query))
                 .andExpect(status().isBadRequest())

@@ -12,6 +12,7 @@ Defined in `infrastructure/solr/products/conf/schema.xml`.
 |---|---|---|
 | `name`, `description` | Text, split into words | Searching |
 | `brandText`, `categoryText`, `tagsText` | Text copies of the exact fields | Searching |
+| `nameSuggest` | Beginnings of each word in the name | Suggestions while typing |
 | `spelling` | Unstemmed copy of all the text above | Correcting typos |
 | `brand`, `category`, `tags` | Exact strings | Filtering |
 | `price`, `rating`, `inStock`, `createdAt`, `updatedAt` | Numbers, boolean, dates | Filtering and sorting |
@@ -36,6 +37,11 @@ a product again replaces it.
 - If nothing matches, Solr looks for a similar spelling that does have results, with the
   same filters applied. The response then includes `correctedQuery`, and the website says
   what it searched for. A search that finds anything is never corrected.
+- If there is no correction either, products matching only some of the words are shown. The
+  response sets `partialMatch`, and the website says so.
+- Names with the words next to each other and in order are preferred.
+- Category and brand counts ignore their own filter, so other choices stay visible.
+- Matching words are returned as marked text pieces in `highlights`, not as HTML.
 - Filters narrow the results without changing the ranking.
 - If Solr is down, search returns a 503 error and browsing keeps working.
 
@@ -67,8 +73,59 @@ Boosts made no difference for most of these searches, because BM25 already favou
 short fields such as the name. They clearly helped "camp", which also appears in many
 descriptions and tags. The weights are a starting point, not tuned values.
 
-Not yet compared: stemming against plain word matching, and using different analysis
-for indexing and queries.
+**Stemming** (number of results, searching all text):
+
+| Search | Plain words | Stemmed | Stemmed index, plain query |
+|---|---|---|---|
+| shoe | 60 | 240 | 240 |
+| boot | 0 | 180 | 180 |
+| running | 120 | 120 | 0 |
+| shoes | 180 | 240 | 0 |
+| insulation | 0 | 180 | 0 |
+| used | 0 | 720 | 0 |
+
+- Without stemming, "boot" misses every pair of boots.
+- Stemming also has false matches: "used" finds products described as "for daily use" or
+  "useful", because all three words share a stem.
+- The last column shows why both sides need the same analysis. The index holds "run" and
+  "shoe", so an unstemmed search for "running" or "shoes" finds nothing.
+
+## Relevance measurements
+
+`relevance/queries.json` holds 40 searches with the product types that should be found.
+`relevance/evaluate.py` turns them into product ids and scores the first 10 results:
+
+- **Precision@10:** the share of those results that are relevant.
+- **MRR@10:** how near the top the first relevant result is.
+- **NDCG@10:** whether the most relevant results come first.
+
+```bash
+python3 relevance/evaluate.py --verbose   # the search API, plus latency
+python3 relevance/evaluate.py --stages    # earlier ranking setups
+```
+
+Results on 22 December 2026, 2,880 products:
+
+| Setup | Precision, MRR and NDCG | No results |
+|---|---|---|
+| Name only | 0.325 | 27 of 40 |
+| All fields | 0.575 | 17 of 40 |
+| All fields, synonyms | 0.750 | 10 of 40 |
+| All fields, synonyms, typo correction | 0.825 | 7 of 40 |
+| All of these, partial matches (current) | 0.950 | 2 of 40 |
+
+The two searches that still find nothing are "phone charger" and "lunch box".
+
+Latency of the search API over 1,000 requests, sent one at a time on a MacBook Air M4 with
+everything in Docker: p50 4.8 ms, p95 9.0 ms, p99 11.2 ms. This is not a load test.
+
+How far to trust these numbers:
+
+- All three measures are equal because each search either found only relevant products or
+  found nothing. The demo names are so regular that ranking is hardly tested: boosts and
+  phrase preference made no measurable difference here.
+- The expected results were written by the developer, not collected from real shoppers.
+- Some searches use words from the synonym list, which flatters the synonym result.
 
 ## Known limitations
 
@@ -76,6 +133,7 @@ for indexing and queries.
   most 2 mistakes per word.
 - Synonyms are a small hand-written list. Misspelled ones ("trianers") are not corrected,
   because corrections come only from words in the catalogue.
-- No autocomplete.
-- Requiring every word means one unmatched word gives no results.
+- Partial matches can be very broad: "mouse for work" finds 1,485 products because "for" is
+  a common word. The best matches still come first.
+- Suggestions are product names, so similar products can fill the list.
 - Product changes appear in search only after a reindex.

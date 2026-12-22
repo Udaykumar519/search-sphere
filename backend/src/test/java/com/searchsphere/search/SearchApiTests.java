@@ -71,6 +71,82 @@ class SearchApiTests {
                 .andExpect(jsonPath("$.totalItems").value(1));
     }
 
+    @Test
+    void filtersByMinimumRating() throws Exception {
+        search("q", "shoes", "minRating", "4.5")
+                .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("Trail Running Shoes", "Gym Bag")));
+    }
+
+    @Test
+    void prefersNamesWithTheWordsInOrder() throws Exception {
+        save("Lamp Desk", "Other", "Nestwood", "Home", "30.00", 4.0, true);
+        save("Blue Desk Lamp", "Other", "Nestwood", "Home", "30.00", 4.0, true);
+        indexing.reindexAll();
+
+        search("q", "desk lamp").andExpect(jsonPath("$.items[2].name").value("Lamp Desk"));
+    }
+
+    @Test
+    void facetsCountResultsAndIgnoreTheirOwnFilter() throws Exception {
+        search("q", "shoes")
+                .andExpect(jsonPath("$.facets.categories[*].value", contains("Fitness", "Footwear")))
+                .andExpect(jsonPath("$.facets.categories[*].count", contains(1, 2)))
+                .andExpect(jsonPath("$.facets.brands[*].value", contains("Northpeak", "Stridewell")))
+                .andExpect(jsonPath("$.facets.brands[*].count", contains(1, 2)));
+        // Categories still offer Footwear; brands are limited to the chosen category.
+        search("q", "shoes", "category", "Fitness")
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.facets.categories[*].count", contains(1, 2)))
+                .andExpect(jsonPath("$.facets.brands[*].value", contains("Stridewell")));
+    }
+
+    @Test
+    void facetsStillOfferAWayOutWhenAFilterLeavesNoResults() throws Exception {
+        search("q", "shoes", "category", "Home")
+                .andExpect(jsonPath("$.totalItems").value(0))
+                .andExpect(jsonPath("$.facets.categories[*].value", contains("Fitness", "Footwear")))
+                .andExpect(jsonPath("$.facets.brands").isEmpty());
+    }
+
+    @Test
+    void showsPartialMatchesOnlyWhenNoProductHasEveryWord() throws Exception {
+        search("q", "dimmable shoes")
+                .andExpect(jsonPath("$.partialMatch").value(true))
+                .andExpect(jsonPath("$.totalItems").value(4));
+        search("q", "trail shoes")
+                .andExpect(jsonPath("$.partialMatch").value(false))
+                .andExpect(jsonPath("$.totalItems").value(1));
+        search("q", "shoes AND (").andExpect(status().isOk()); // operators are treated as plain words
+    }
+
+    @Test
+    void highlightsMatchingWords() throws Exception {
+        String id = String.valueOf(repository.findAll().stream()
+                .filter(product -> product.getName().equals("Gym Bag")).findFirst().orElseThrow().getId());
+        String gymBag = "$.highlights['" + id + "']";
+
+        search("q", "bag shoe")
+                .andExpect(jsonPath(gymBag + ".name[*].text", contains("Gym ", "Bag")))
+                .andExpect(jsonPath(gymBag + ".name[*].match", contains(false, true)))
+                .andExpect(jsonPath(gymBag + ".description[*].text", contains("Has a pocket for ", "shoes")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "run, 2", "trail runni, 1", "shoes tr, 1", "RUNNING, 2", // partial words, any order
+            "pocket, 0", "zzz, 0", "!!, 0", "'', 0"})                // names only, never an error
+    void suggestsProductNames(String typed, int expectedCount) throws Exception {
+        mockMvc.perform(get("/api/search/suggestions").param("q", typed))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.suggestions.length()").value(expectedCount));
+    }
+
+    @Test
+    void rejectsOverlongSuggestionText() throws Exception {
+        mockMvc.perform(get("/api/search/suggestions").param("q", "a".repeat(201)))
+                .andExpect(status().isBadRequest());
+    }
+
     // The synonyms come from infrastructure/solr/products/conf/synonyms.txt.
     @ParameterizedTest
     @CsvSource({
@@ -164,7 +240,7 @@ class SearchApiTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"*:*", "!!!", "\"", "shoes AND (", "{!func}price", "nosuchproduct"})
+    @ValueSource(strings = {"*:*", "!!!", "\"", "{!func}price", "nosuchproduct"})
     void oddOrUnmatchedTextFindsNothingWithoutFailing(String q) throws Exception {
         search("q", q)
                 .andExpect(status().isOk())
@@ -173,7 +249,7 @@ class SearchApiTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "?q=", "?q= ", "?q=a&sort=name", "?q=a&size=101", "?q=a&minPrice=2&maxPrice=1"})
+    @ValueSource(strings = {"", "?q=", "?q= ", "?q=a&sort=name", "?q=a&size=101", "?q=a&minPrice=2&maxPrice=1", "?q=a&minRating=6"})
     void rejectsInvalidQueries(String query) throws Exception {
         mockMvc.perform(get("/api/search" + query))
                 .andExpect(status().isBadRequest())

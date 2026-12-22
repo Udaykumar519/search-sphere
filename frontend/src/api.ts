@@ -34,6 +34,20 @@ export interface ProductPage {
   totalPages: number
   // Search only: the spelling used when the original text found nothing.
   correctedQuery?: string | null
+  // Search only: no product had every word, so these match some of them.
+  partialMatch?: boolean
+  facets?: { categories: FacetCount[]; brands: FacetCount[] }
+  highlights?: Record<string, { name: TextPart[]; description: TextPart[] }>
+}
+
+export interface FacetCount {
+  value: string
+  count: number
+}
+
+export interface TextPart {
+  text: string
+  match: boolean
 }
 
 export interface ProductFilters {
@@ -85,10 +99,12 @@ interface Result<T> {
 }
 
 // Loads a path, and ignores the answer if the page has moved on to another path.
-export function useApi<T>(path: string): { data?: T; error?: ApiError } {
+// A null path loads nothing.
+export function useApi<T>(path: string | null): { data?: T; error?: ApiError } {
   const [result, setResult] = useState<Result<T>>()
 
   useEffect(() => {
+    if (path === null) return
     const controller = new AbortController()
     const finish = (next: Result<T>) => {
       if (!controller.signal.aborted) setResult(next)
@@ -100,7 +116,7 @@ export function useApi<T>(path: string): { data?: T; error?: ApiError } {
     return () => controller.abort()
   }, [path])
 
-  return result?.path === path ? result : {}
+  return result && result.path === path ? result : {}
 }
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })

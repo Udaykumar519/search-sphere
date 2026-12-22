@@ -660,7 +660,7 @@ Update this checklist as milestones are completed.
 ### Search engineering
 
 -   [x] Phase 2: Solr keyword search
--   [ ] Phase 3: Relevance, filters, facets and autocomplete
+-   [x] Phase 3: Relevance, filters, facets and autocomplete
 -   [ ] Phase 4: Reliable full and incremental indexing
 
 ### Distributed systems

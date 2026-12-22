@@ -58,7 +58,8 @@ public class SolrClient {
         }
     }
 
-    public record SearchResult(Matches response, Spellcheck spellcheck) {
+    public record SearchResult(Matches response, Spellcheck spellcheck, Facets facets,
+            Map<String, Map<String, List<String>>> highlighting) {
 
         // The corrected spelling of the whole query, or null if Solr has none.
         public String correction() {
@@ -68,6 +69,16 @@ public class SolrClient {
     }
 
     public record Matches(long numFound, List<ProductDocument> docs) {
+    }
+
+    // Names match the facets requested in SearchService. Solr omits a facet it did not calculate.
+    public record Facets(Facet categories, Facet brands) {
+    }
+
+    public record Facet(List<Bucket> buckets) {
+    }
+
+    public record Bucket(String val, long count) {
     }
 
     // Solr calls a corrected version of the whole query a "collation".

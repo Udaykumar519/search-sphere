@@ -34,6 +34,10 @@
   <copyField source="category" dest="spelling"/>
   <copyField source="tags" dest="spelling"/>
 
+  <!-- Beginnings of each word in the name ("s", "sh", "sho"...), for suggestions while typing. -->
+  <field name="nameSuggest" type="text_prefix" indexed="true" stored="false"/>
+  <copyField source="name" dest="nameSuggest"/>
+
   <!-- Used internally by Solr to track document versions. -->
   <field name="_version_" type="plong" indexed="false" stored="false"/>
 
@@ -62,6 +66,19 @@
   </fieldType>
   <fieldType name="text_plain" class="solr.TextField" positionIncrementGap="100">
     <analyzer>
+      <tokenizer name="standard"/>
+      <filter name="lowercase"/>
+      <filter name="englishPossessive"/>
+    </analyzer>
+  </fieldType>
+  <fieldType name="text_prefix" class="solr.TextField" positionIncrementGap="100">
+    <analyzer type="index">
+      <tokenizer name="standard"/>
+      <filter name="lowercase"/>
+      <filter name="englishPossessive"/>
+      <filter name="edgeNGram" minGramSize="1" maxGramSize="20" preserveOriginal="true"/>
+    </analyzer>
+    <analyzer type="query">
       <tokenizer name="standard"/>
       <filter name="lowercase"/>
       <filter name="englishPossessive"/>

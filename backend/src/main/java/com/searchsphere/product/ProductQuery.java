@@ -3,6 +3,7 @@ package com.searchsphere.product;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -15,6 +16,7 @@ public record ProductQuery(
         Boolean inStock,
         @DecimalMin("0") BigDecimal minPrice,
         @DecimalMin("0") BigDecimal maxPrice,
+        @DecimalMin("0") @DecimalMax("5") Double minRating,
         @Pattern(regexp = "newest|price_asc|price_desc|rating|name",
                 message = "must be one of newest, price_asc, price_desc, rating, name") String sort,
         @Min(0) @Max(100_000) Integer page,

@@ -3,6 +3,7 @@ package com.searchsphere.search;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,6 +19,7 @@ public record SearchQuery(
         Boolean inStock,
         @DecimalMin("0") BigDecimal minPrice,
         @DecimalMin("0") BigDecimal maxPrice,
+        @DecimalMin("0") @DecimalMax("5") Double minRating,
         @Pattern(regexp = "relevance|newest|price_asc|price_desc|rating",
                 message = "must be one of relevance, newest, price_asc, price_desc, rating") String sort,
         @Min(0) @Max(100_000) Integer page,

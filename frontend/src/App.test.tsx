@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -74,6 +74,48 @@ test('sort options follow the mode, and a sort the search does not support is dr
   const bestMatch = await screen.findByRole<HTMLOptionElement>('option', { name: 'Best match' })
   expect(bestMatch.selected).toBe(true)
   expect(screen.queryByRole('option', { name: 'Name' })).toBeNull()
+  expect(requested()).toContain('/api/search?q=shoes&page=0&size=24')
+})
+
+const searchPage = (extra: object) => ({ items: [product], page: 0, size: 24, totalItems: 1, totalPages: 1, ...extra })
+
+test('shows counts, highlights and the selected filter', async () => {
+  fetchMock.mockImplementation(async (url: string) => url.startsWith('/api/search?')
+    ? json(searchPage({
+        partialMatch: true,
+        facets: { categories: [{ value: 'Footwear', count: 12 }], brands: [] },
+        highlights: { 7: { name: [{ text: 'Trail ', match: false }, { text: 'Shoes', match: true }], description: [] } },
+      }))
+    : json({ categories: [], brands: [] }))
+  open('/?q=shoes&brand=Northpeak')
+
+  await screen.findByRole('option', { name: 'Footwear (12)' })
+  screen.getByText(/No product matches all your words/)
+  expect(screen.getByRole('link', { name: 'Trail Shoes' }).querySelector('mark')?.textContent).toBe('Shoes')
+  // Northpeak has no count, but it is the active filter, so it must stay visible.
+  expect(screen.getByLabelText<HTMLSelectElement>('Brand').value).toBe('Northpeak')
+})
+
+test('choosing a suggestion searches for it', async () => {
+  fetchMock.mockImplementation(async (url: string) => url.startsWith('/api/search/suggestions')
+    ? json({ suggestions: ['Trail Shoes'] }) : respond(url))
+  open('/')
+  const input = await screen.findByLabelText('Search products')
+  await userEvent.type(input, 'tra')
+  await vi.waitFor(() => expect(document.querySelector('#suggestions option')).not.toBeNull())
+  expect(requested().filter((url) => url.includes('suggestions'))).toEqual(['/api/search/suggestions?q=tra'])
+
+  fireEvent.change(input, { target: { value: 'Trail Shoes' } }) // what a browser does when one is picked
+  await vi.waitFor(() => expect(requested()).toContain('/api/search?q=Trail+Shoes&page=0&size=24'))
+})
+
+test('an empty result offers to remove the filters but keeps the search', async () => {
+  fetchMock.mockImplementation(async (url: string) => url.includes('category=')
+    ? json(searchPage({ items: [], totalItems: 0, totalPages: 0 })) : respond(url))
+  open('/?q=shoes&category=Home')
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove filters' }))
+  await screen.findByText('30 products found')
   expect(requested()).toContain('/api/search?q=shoes&page=0&size=24')
 })
 
