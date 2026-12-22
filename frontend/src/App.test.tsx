@@ -18,7 +18,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (init?.method === 'POST' || init?.method === 'PUT') return saveResponse()
   if (url === '/api/products/filters') return json({ categories: ['Footwear', 'Home'], brands: ['Northpeak'] })
   if (url === '/api/products/7') return json(product)
-  if (url.startsWith('/api/products?')) {
+  if (url.startsWith('/api/products?') || url.startsWith('/api/search?')) {
     return json({ items: [product], page: 0, size: 24, totalItems: 30, totalPages: 2 })
   }
   return json({ detail: 'Product 999 was not found' }, 404)
@@ -58,9 +58,21 @@ test('paging and filters are sent to the API, and a new filter returns to page 1
   await screen.findByText('Page 1 of 2')
   expect(requested()).toContain('/api/products?category=Footwear&page=0&size=24')
 
-  await userEvent.type(screen.getByLabelText('Search by name'), 'shoes{Enter}')
+  await userEvent.type(screen.getByLabelText('Search products'), 'shoes{Enter}')
   await screen.findByText('30 products found')
-  expect(requested()).toContain('/api/products?q=shoes&category=Footwear&page=0&size=24')
+  expect(requested()).toContain('/api/search?q=shoes&category=Footwear&page=0&size=24')
+})
+
+test('sort options follow the mode, and a sort the search does not support is dropped', async () => {
+  open('/?sort=name')
+  await screen.findByText('30 products found')
+  expect(requested()).toContain('/api/products?sort=name&page=0&size=24')
+
+  await userEvent.type(screen.getByLabelText('Search products'), 'shoes{Enter}')
+  const bestMatch = await screen.findByRole<HTMLOptionElement>('option', { name: 'Best match' })
+  expect(bestMatch.selected).toBe(true)
+  expect(screen.queryByRole('option', { name: 'Name' })).toBeNull()
+  expect(requested()).toContain('/api/search?q=shoes&page=0&size=24')
 })
 
 test('shows the API message for an unknown product', async () => {

@@ -7,11 +7,9 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 
 // Query parameters of GET /api/products. All are optional.
 public record ProductQuery(
-        @Size(max = 200) String q,
         String category,
         String brand,
         Boolean inStock,

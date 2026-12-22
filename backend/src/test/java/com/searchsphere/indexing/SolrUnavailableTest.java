@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.searchsphere.common.ApiExceptionHandler;
 import com.searchsphere.product.ProductRepository;
+import com.searchsphere.search.SearchController;
+import com.searchsphere.search.SearchService;
 import com.searchsphere.search.SolrClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -13,6 +15,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,12 +29,14 @@ class SolrUnavailableTest {
         // Nothing listens on port 1, so the connection is refused.
         SolrClient solr = new SolrClient("http://localhost:1/solr/products");
         MockMvc mockMvc = MockMvcBuilders
-                .standaloneSetup(new IndexingController(new IndexingService(repository, solr)))
+                .standaloneSetup(new IndexingController(new IndexingService(repository, solr)),
+                        new SearchController(new SearchService(solr)))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();
 
         mockMvc.perform(post("/api/admin/reindex"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        mockMvc.perform(get("/api/search?q=shoes")).andExpect(status().isServiceUnavailable());
     }
 }

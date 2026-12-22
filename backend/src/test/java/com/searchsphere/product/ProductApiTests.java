@@ -102,18 +102,6 @@ class ProductApiTests {
                 .andExpect(jsonPath("$.items[*].name", contains("Trail Shoes")));
     }
 
-    @Test
-    void searchesNamesIgnoringCase() throws Exception {
-        mockMvc.perform(get("/api/products").param("q", "SHOES"))
-                .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("Trail Shoes", "Road Shoes")));
-    }
-
-    @Test
-    void searchTreatsPercentAsPlainText() throws Exception {
-        mockMvc.perform(get("/api/products").param("q", "%"))
-                .andExpect(jsonPath("$.items[*].name", contains("Tent 100% Waterproof")));
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {
             "sort=unknown", "size=0", "size=101", "page=-1", "page=abc", "minPrice=-1", "minPrice=20&maxPrice=10"})

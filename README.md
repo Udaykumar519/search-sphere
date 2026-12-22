@@ -4,7 +4,7 @@ A product discovery platform built in stages: Spring Boot first, then Solr,
 Kafka, Elasticsearch and semantic search. See [projectplan.md](projectplan.md)
 for the roadmap.
 
-**Current stage:** Phase 2, adding Apache Solr search to the product website and API.
+**Current stage:** Phase 2, a product website and API with Apache Solr search.
 
 ## Run in Docker
 
@@ -81,6 +81,7 @@ npm --prefix frontend test
 |---|---|
 | `GET /api/health` | Simple check that the API is responding |
 | `GET /api/products` | List products, with filters, sorting and paging |
+| `GET /api/search?q=...` | Search products with Solr, best match first |
 | `GET /api/products/filters` | Categories and brands to filter by |
 | `GET /api/products/{id}` | One product, or a 404 error |
 | `POST /api/products` | Create a product |
@@ -88,15 +89,17 @@ npm --prefix frontend test
 | `POST /api/admin/reindex` | Copy all products from PostgreSQL into Solr |
 | `GET /actuator/health` | Spring Boot Actuator health, for monitoring tools |
 
-Query parameters for `GET /api/products`, all optional:
+Optional query parameters for both `GET /api/products` and `GET /api/search`:
 
 | Parameter | Meaning |
 |---|---|
-| `q` | Text contained in the name |
 | `category`, `brand` | Exact match |
 | `inStock` | `true` or `false` |
 | `minPrice`, `maxPrice` | Inclusive price range |
-| `sort` | `newest` (default), `price_asc`, `price_desc`, `rating`, `name` |
+| `sort` | `newest`, `price_asc`, `price_desc`, `rating`; also `name` when browsing and `relevance` when searching. Default: `newest` when browsing, `relevance` when searching |
 | `page`, `size` | Page number from 0, and items per page (default 20, maximum 100) |
+
+Search also requires `q`, the text to search for. See [docs/search.md](docs/search.md)
+for how matching and ranking work.
 
 The create, update and reindex endpoints have no authentication yet, so run this only locally.

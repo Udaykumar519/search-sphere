@@ -7,8 +7,13 @@ type Filters = Record<(typeof FILTER_NAMES)[number], string>
 
 const PAGE_SIZE = '24'
 
+const isSearch = (filters: Filters) => filters.q.trim() !== ''
+
 function readFilters(params: URLSearchParams): Filters {
-  return Object.fromEntries(FILTER_NAMES.map((name) => [name, params.get(name) ?? ''])) as Filters
+  const filters = Object.fromEntries(FILTER_NAMES.map((name) => [name, params.get(name) ?? ''])) as Filters
+  // Sorting by name only exists when browsing, and best match only when searching.
+  if (filters.sort === (isSearch(filters) ? 'name' : 'relevance')) filters.sort = ''
+  return filters
 }
 
 function toParams(filters: Filters): URLSearchParams {
@@ -22,18 +27,20 @@ export function ProductListPage() {
   useEffect(() => setDraft(readFilters(params)), [params])
 
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1)
-  const query = toParams(readFilters(params))
+  const filters = readFilters(params)
+  const searching = isSearch(filters)
+  const query = toParams(filters)
   query.set('page', String(page - 1)) // the API counts pages from 0
   query.set('size', PAGE_SIZE)
 
-  const { data, error } = useApi<ProductPage>(`/api/products?${query}`)
+  const { data, error } = useApi<ProductPage>(`${searching ? '/api/search' : '/api/products'}?${query}`)
   const { data: options } = useApi<ProductFilters>('/api/products/filters')
 
   // Changing a filter returns to page 1, because the old page may no longer exist.
   const apply = (change: Partial<Filters> = {}) => setParams(toParams({ ...draft, ...change }))
 
   const goToPage = (next: number) => {
-    const nextParams = toParams(readFilters(params))
+    const nextParams = toParams(filters)
     nextParams.set('page', String(next))
     setParams(nextParams)
     window.scrollTo(0, 0)
@@ -51,7 +58,7 @@ export function ProductListPage() {
         }}
       >
         <label className="wide">
-          Search by name
+          Search products
           <input type="search" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
         </label>
         <label>
@@ -80,12 +87,13 @@ export function ProductListPage() {
         </label>
         <label>
           Sort by
-          <select value={draft.sort || 'newest'} onChange={(e) => apply({ sort: e.target.value })}>
-            <option value="newest">Newest</option>
+          <select value={draft.sort} onChange={(e) => apply({ sort: e.target.value })}>
+            {searching && <option value="">Best match</option>}
+            <option value={searching ? 'newest' : ''}>Newest</option>
             <option value="price_asc">Price: low to high</option>
             <option value="price_desc">Price: high to low</option>
             <option value="rating">Highest rated</option>
-            <option value="name">Name</option>
+            {!searching && <option value="name">Name</option>}
           </select>
         </label>
         <label className="checkbox">

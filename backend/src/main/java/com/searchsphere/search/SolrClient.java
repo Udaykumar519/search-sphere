@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -39,6 +40,15 @@ public class SolrClient {
         update(Map.of("commit", Map.of()));
     }
 
+    public SearchResult search(MultiValueMap<String, String> params) {
+        try {
+            return http.post().uri("/select").contentType(MediaType.APPLICATION_FORM_URLENCODED).body(params)
+                    .retrieve().body(SelectResponse.class).response();
+        } catch (RestClientException exception) {
+            throw new SearchUnavailableException(exception);
+        }
+    }
+
     private void update(Object body) {
         try {
             http.post().uri("/update").contentType(MediaType.APPLICATION_JSON).body(body)
@@ -46,5 +56,11 @@ public class SolrClient {
         } catch (RestClientException exception) {
             throw new SearchUnavailableException(exception);
         }
+    }
+
+    public record SearchResult(long numFound, List<ProductDocument> docs) {
+    }
+
+    private record SelectResponse(SearchResult response) {
     }
 }
