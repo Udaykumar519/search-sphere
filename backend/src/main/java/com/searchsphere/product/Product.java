@@ -10,6 +10,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -31,6 +32,10 @@ public class Product {
 
     @JdbcTypeCode(SqlTypes.ARRAY)
     private List<String> tags;
+
+    // JPA raises this on every update, and refuses an update based on an older version.
+    @Version
+    private long version;
 
     private Instant createdAt;
     private Instant updatedAt;
@@ -91,6 +96,10 @@ public class Product {
 
     public List<String> getTags() {
         return tags;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public Instant getCreatedAt() {

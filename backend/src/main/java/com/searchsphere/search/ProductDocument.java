@@ -19,12 +19,14 @@ public record ProductDocument(
         boolean inStock,
         List<String> tags,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Long version) {
 
     public static ProductDocument from(Product product) {
         return new ProductDocument(product.getId().toString(), product.getName(), product.getDescription(),
                 product.getBrand(), product.getCategory(), product.getPrice(), product.getRating(),
-                product.isInStock(), product.getTags(), product.getCreatedAt(), product.getUpdatedAt());
+                product.isInStock(), product.getTags(), product.getCreatedAt(), product.getUpdatedAt(),
+                product.getVersion());
     }
 
     ProductResponse toResponse() {

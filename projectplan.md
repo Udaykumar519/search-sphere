@@ -661,7 +661,7 @@ Update this checklist as milestones are completed.
 
 -   [x] Phase 2: Solr keyword search
 -   [x] Phase 3: Relevance, filters, facets and autocomplete
--   [ ] Phase 4: Reliable full and incremental indexing
+-   [x] Phase 4: Reliable full and incremental indexing
 
 ### Distributed systems
 

@@ -61,3 +61,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .product-form { display: grid; gap: 1rem; max-width: 560px; }
 .snippet { font-size: 0.9rem; }
 mark { color: inherit; background: #ffe9a8; border-radius: 2px; }
+.site-header nav { display: flex; gap: 1.25rem; }
+.stats { display: flex; flex-wrap: wrap; gap: 2.5rem; margin: 1.5rem 0; }
+.stats dt { color: var(--muted); font-size: 0.875rem; }
+.stats dd { margin: 0; font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; margin-top: 1.5rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+caption { text-align: left; font-weight: 700; padding-bottom: 0.5rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--line); }

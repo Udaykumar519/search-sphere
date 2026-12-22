@@ -1,8 +1,8 @@
 # How search works
 
 `GET /api/search` queries Solr. Browsing without search text (`GET /api/products`)
-queries PostgreSQL, which stays the source of truth. The Solr index is a copy that
-`POST /api/admin/reindex` rebuilds.
+queries PostgreSQL, which stays the source of truth. The Solr index is a copy, updated
+automatically as described in [indexing.md](indexing.md).
 
 ## Schema
 
@@ -15,6 +15,7 @@ Defined in `infrastructure/solr/products/conf/schema.xml`.
 | `nameSuggest` | Beginnings of each word in the name | Suggestions while typing |
 | `spelling` | Unstemmed copy of all the text above | Correcting typos |
 | `brand`, `category`, `tags` | Exact strings | Filtering |
+| `version` | Number | Ignoring updates older than the indexed one |
 | `price`, `rating`, `inStock`, `createdAt`, `updatedAt` | Numbers, boolean, dates | Filtering and sorting |
 
 Text is split into words, lowercased and stemmed, so "Shoes" and "shoe" match.
@@ -136,4 +137,3 @@ How far to trust these numbers:
 - Partial matches can be very broad: "mouse for work" finds 1,485 products because "for" is
   a common word. The best matches still come first.
 - Suggestions are product names, so similar products can fill the list.
-- Product changes appear in search only after a reindex.

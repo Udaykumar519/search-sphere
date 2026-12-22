@@ -4,8 +4,8 @@ A product discovery platform built in stages: Spring Boot first, then Solr,
 Kafka, Elasticsearch and semantic search. See [projectplan.md](projectplan.md)
 for the roadmap.
 
-**Current stage:** Phase 3 complete: a product website with Apache Solr search, typo
-correction, synonyms, suggestions and filters with counts.
+**Current stage:** Phase 4 complete: product search with Apache Solr, kept up to date
+automatically and recovering from failures by itself.
 
 ## Run in Docker
 
@@ -22,17 +22,15 @@ Open http://localhost:3000 for the website, or call the API directly:
 curl "http://localhost:8080/api/products?category=Footwear&sort=price_asc&size=5"
 ```
 
-Then copy the products into the Solr search index. This is safe to repeat, and
-is currently also needed after adding or editing products, or changing the Solr
-schema (after `docker compose restart solr`):
-
-```bash
-curl -X POST http://localhost:8080/api/admin/reindex
-```
+Products are copied into the Solr search index automatically: a few seconds after the
+first start, and within a second or two of each change. After changing the Solr schema,
+run `docker compose restart solr` and use **Rebuild index** on the Indexing page. See
+[docs/indexing.md](docs/indexing.md) for how this works and recovers from failures.
 
 | Page | Address |
 |---|---|
 | Website | http://localhost:3000 |
+| Indexing status | http://localhost:3000/admin/indexing |
 | Database GUI (Adminer) | http://localhost:8081, system `PostgreSQL`, server `db`; user, password and database are all `searchsphere` |
 | Solr GUI | http://localhost:8983 |
 
@@ -94,7 +92,8 @@ searches. See [docs/search.md](docs/search.md) for the results so far.
 | `GET /api/products/{id}` | One product, or a 404 error |
 | `POST /api/products` | Create a product |
 | `PUT /api/products/{id}` | Replace a product |
-| `POST /api/admin/reindex` | Copy all products from PostgreSQL into Solr |
+| `GET /api/admin/indexing` | Indexing status; the related actions are in [docs/indexing.md](docs/indexing.md) |
+| `POST /api/admin/reindex` | Rebuild the whole search index from PostgreSQL |
 | `GET /actuator/health` | Spring Boot Actuator health, for monitoring tools |
 
 Optional query parameters for both `GET /api/products` and `GET /api/search`:
@@ -111,4 +110,4 @@ Optional query parameters for both `GET /api/products` and `GET /api/search`:
 Search also requires `q`, the text to search for. See [docs/search.md](docs/search.md)
 for how matching and ranking work.
 
-The create, update and reindex endpoints have no authentication yet, so run this only locally.
+The create, update and admin endpoints have no authentication yet, so run this only locally.

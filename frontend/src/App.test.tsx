@@ -170,3 +170,18 @@ test('edits a product and returns to its page', async () => {
     price: 75.25, rating: 4.5, inStock: true, tags: ['running', 'outdoor'],
   })
 })
+
+test('the indexing page shows problems and reports the result of a check', async () => {
+  fetchMock.mockImplementation(async (url: string) => url === '/api/admin/reconcile'
+    ? json({ missing: 2, outdated: 1, removed: 0 })
+    : json({
+        waiting: 3, failed: 1, oldestWaitingSeconds: 42,
+        problems: [{ productId: 7, attempts: 10, failed: true, lastError: 'bad data', requestedAt: product.updatedAt }],
+      }))
+  open('/admin/indexing')
+
+  await screen.findByText('42 s')
+  screen.getByText('bad data')
+  await userEvent.click(screen.getByRole('button', { name: 'Check index' }))
+  await screen.findByText('Check finished: 2 missing, 1 outdated, 0 removed.')
+})

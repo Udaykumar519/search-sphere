@@ -28,8 +28,9 @@ class SolrUnavailableTest {
         when(repository.findFirst500ByIdGreaterThanOrderById(anyLong())).thenReturn(List.of());
         // Nothing listens on port 1, so the connection is refused.
         SolrClient solr = new SolrClient("http://localhost:1/solr/products");
+        IndexQueue queue = mock(IndexQueue.class);
         MockMvc mockMvc = MockMvcBuilders
-                .standaloneSetup(new IndexingController(new IndexingService(repository, solr)),
+                .standaloneSetup(new IndexingController(new IndexingService(repository, solr, queue), queue),
                         new SearchController(new SearchService(solr)))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();

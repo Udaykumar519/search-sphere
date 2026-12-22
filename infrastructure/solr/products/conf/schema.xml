@@ -14,6 +14,9 @@
   <field name="createdAt" type="pdate" indexed="true" stored="true"/>
   <field name="updatedAt" type="pdate" indexed="true" stored="true"/>
 
+  <!-- The product's version in PostgreSQL, to recognise and ignore old updates. -->
+  <field name="version" type="plong" indexed="true" stored="true"/>
+
   <!-- Text split into words, for searching. -->
   <field name="name" type="text_en" indexed="true" stored="true"/>
   <field name="description" type="text_en" indexed="true" stored="true"/>

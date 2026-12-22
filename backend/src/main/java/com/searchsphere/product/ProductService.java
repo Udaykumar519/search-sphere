@@ -1,5 +1,6 @@
 package com.searchsphere.product;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -10,9 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProductService {
 
     private final ProductRepository repository;
+    private final ApplicationEventPublisher events;
 
-    public ProductService(ProductRepository repository) {
+    public ProductService(ProductRepository repository, ApplicationEventPublisher events) {
         this.repository = repository;
+        this.events = events;
     }
 
     public ProductPageResponse find(ProductQuery query) {
@@ -30,15 +33,22 @@ public class ProductService {
 
     @Transactional
     public ProductResponse create(ProductRequest request) {
-        return ProductResponse.from(repository.save(new Product(request)));
+        return saveAndAnnounce(new Product(request));
     }
 
-    // No save() needed: JPA writes changes to a loaded entity when the transaction commits.
     @Transactional
     public ProductResponse update(long id, ProductRequest request) {
         Product product = load(id);
         product.apply(request);
-        return ProductResponse.from(product);
+        return saveAndAnnounce(product);
+    }
+
+    // Flushing writes the change now, so the new version number is known. The indexing package
+    // listens for the event and queues the product in this same transaction.
+    private ProductResponse saveAndAnnounce(Product product) {
+        Product saved = repository.saveAndFlush(product);
+        events.publishEvent(new ProductChanged(saved.getId(), saved.getVersion()));
+        return ProductResponse.from(saved);
     }
 
     private Product load(long id) {

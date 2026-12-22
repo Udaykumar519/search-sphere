@@ -21,6 +21,24 @@
     </autoSoftCommit>
   </updateHandler>
 
+  <!-- Default for updates: skips a document unless its version is higher than the indexed one,
+       so repeated or late updates cannot replace newer data. -->
+  <updateRequestProcessorChain name="if-newer" default="true">
+    <processor class="solr.DocBasedVersionConstraintsProcessorFactory">
+      <str name="versionField">version</str>
+      <bool name="ignoreOldUpdates">true</bool>
+      <bool name="supportMissingVersionOnOldDocs">true</bool>
+    </processor>
+    <processor class="solr.LogUpdateProcessorFactory"/>
+    <processor class="solr.RunUpdateProcessorFactory"/>
+  </updateRequestProcessorChain>
+
+  <!-- For a full rebuild: always replaces the document, so schema changes take effect. -->
+  <updateRequestProcessorChain name="overwrite">
+    <processor class="solr.LogUpdateProcessorFactory"/>
+    <processor class="solr.RunUpdateProcessorFactory"/>
+  </updateRequestProcessorChain>
+
   <query>
     <filterCache size="512" initialSize="512" autowarmCount="0"/>
     <queryResultCache size="512" initialSize="512" autowarmCount="0"/>
